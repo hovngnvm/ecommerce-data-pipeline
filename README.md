@@ -226,7 +226,7 @@ The pipeline enforces a **Fail-Fast Quality Gate** using **32 automated test ass
   * Executes an atomic SQL transaction (`BEGIN TRANSACTION ... COMMIT`) with partition-level deletion for complete idempotency.
 
 ### 3. Gold Layer Star Schema & Quality Gates (`dbt-duckdb`)
-* **Topological DAG Execution:** Executes `dbt build --fail-fast --store-failures --profiles-dir .` to run model materializations, SCD Type 2 snapshots (`snap_users_loyalty`), and 32 data quality assertions in exact dependency order.
+* **Topological DAG Execution:** Executes `dbt build --fail-fast --store-failures --profiles-dir . && dbt docs generate --profiles-dir .` to run model materializations, SCD Type 2 snapshots (`snap_users_loyalty`), 32 data quality assertions, and compile data documentation in exact dependency order.
 * **Fail-Fast Quality Gate:** If an upstream staging model violates constraints, dbt halts downstream processing immediately.
 * **Failure Auditing:** Violations are stored into DuckDB audit tables with fail-fast execution in Airflow.
 
@@ -235,7 +235,8 @@ The pipeline enforces a **Fail-Fast Quality Gate** using **32 automated test ass
 * Directly mounts `data/gold_warehouse.duckdb` and connects to Neon Postgres CRM for ad-hoc analytical queries and visual dashboarding.
 
 ### 5. Data Documentation (dbt Docs)
-* Generates interactive data lineage graphs and schema documentation via `dbt docs generate`.
+* Automatically generated upon successful completion of the Airflow dbt task (`dbt docs generate`), compiling table schemas, column descriptions, and visual DAG dependency lineage.
+* Served continuously by the lightweight `dbt-docs` container at `http://localhost:8081`.
 
 ---
 
@@ -307,7 +308,7 @@ ecommerce-medallion-pipeline/
 │   └── adversarial_review.md          # Architectural review report & design decisions
 │
 ├── dockerfile                         # Custom Airflow 3 image (adds JRE 17, Spark 4.0, dbt & Python libs)
-├── docker-compose.yml                 # Airflow 3 stack, MinIO S3, MinIO MC, Metabase
+├── docker-compose.yml                 # Airflow 3 stack, MinIO S3, MinIO MC, Metabase, dbt-docs
 ├── requirements.txt                   # Python dependencies
 └── .env.example                       # Template for environment variables
 ```
@@ -364,6 +365,7 @@ This boots:
 * **`airflow-init`:** Migrates the Airflow database schema (`airflow db migrate`).
 * **`airflow-api-server`** / **`airflow-dag-processor`** / **`airflow-scheduler`**: Airflow 3 runtime.
 * **`metabase`:** Self-service BI platform at `http://localhost:3000`.
+* **`dbt-docs`:** Serves the generated data dictionary and lineage graph at `http://localhost:8081`.
 
 ### 5. Trigger Pipeline in Airflow
 
@@ -388,8 +390,9 @@ Navigate to **http://localhost:3000** to access the self-service BI platform:
 
 ### 7. View Data Documentation & Lineage
 
-Generate and explore interactive database schemas and the data lineage graph locally:
-```bash
-cd dbt && dbt docs generate --profiles-dir . && dbt docs serve --profiles-dir .
-```
+* **Web UI (Docker Container):** Navigate to **http://localhost:8081** to explore the data dictionary and visual lineage graph (available once the Airflow DAG runs or target docs are generated).
+* **Local Development (CLI):** If running outside Docker:
+  ```bash
+  cd dbt && dbt docs generate --profiles-dir . && dbt docs serve --profiles-dir .
+  ```
 

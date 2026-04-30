@@ -49,7 +49,7 @@ with DAG(
 
     dbt_build_task = BashOperator(
         task_id='dbt_build_quality_gate',
-        bash_command=f'cd {DBT_DIR} && dbt build --fail-fast --store-failures --profiles-dir .'
+        bash_command=f'cd {DBT_DIR} && dbt build --fail-fast --store-failures --profiles-dir . && dbt docs generate --profiles-dir .'
     )
 
     # TaskFlow API Dependencies with Quality Gate

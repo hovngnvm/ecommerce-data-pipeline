@@ -148,6 +148,15 @@ services:
       - ./data/gold_warehouse.duckdb:/data/gold_warehouse.duckdb:ro
     restart: always
 
+  dbt-docs:
+    <<: *airflow-common
+    container_name: dbt-docs
+    mem_limit: 256m
+    command: bash -c "mkdir -p /opt/airflow/dbt/target && python -m http.server 8081 --directory /opt/airflow/dbt/target"
+    ports:
+      - "8081:8081"
+    restart: always
+
 volumes:
   postgres-db-airflow:
   minio_data:
