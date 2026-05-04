@@ -1,12 +1,12 @@
-# E-Commerce Medallion Pipeline
+# E-commerce medallion pipeline
 
-A **Data Engineering & Analytics Pipeline** built on the Medallion Architecture. This pipeline ingests e-commerce clickstream behavioral events, processes and enriches them through Bronze → Silver → Gold layers, utilizes **Delta Lake** on S3-compatible object storage (**MinIO**), connects with **Neon Postgres** for CRM database integration, materializes a **DuckDB Data Warehouse**, orchestrates daily incremental runs with **Apache Airflow 3**, builds a Kimball star schema with data quality gates via **dbt Core (`dbt-duckdb`)**, and serves analytics using **Metabase**.
+## Project overview
 
-**Business Goal:** Ingest and transform raw clickstream logs (product views, cart additions, purchases) and enrich them with Customer Relationship Management (CRM) data to analyze sales performance, shopping cart abandonment funnels, dynamic RFM customer loyalty tiers, and SCD Type 2 tier progression velocity.
+An end-to-end data pipeline built on the medallion architecture. It ingests clickstream events, processes them across Bronze, Silver, and Gold layers with Apache Spark and Delta Lake on MinIO, enriches events with customer data from Neon Postgres, loads them into DuckDB, runs daily schedules with Apache Airflow 3, builds a Kimball star schema with dbt Core, and displays dashboards in Metabase.
 
----
+The pipeline ingests raw clickstream logs (views, cart additions, purchases) and joins them with CRM data to track sales, cart abandonment funnels, and customer loyalty tier changes over time.
 
-## Architecture & Tech Stack
+## Architecture and tech stack
 
 ```mermaid
 flowchart TD
@@ -64,23 +64,20 @@ flowchart TD
     classDef viz fill:#F3E8FF,stroke:#C084FC,color:#581C87,stroke-width:2px;
 ```
 
-* **Orchestration:** ![Apache Airflow](https://img.shields.io/badge/Apache%20Airflow-3.0.0-017CEE?style=flat&logo=apacheairflow&logoColor=white) (LocalExecutor, TaskFlow API, Standalone DAG Processor)
-* **Distributed Processing:** ![Apache Spark](https://img.shields.io/badge/Apache%20Spark-4.0.1-E25A1C?style=flat&logo=apachespark&logoColor=white) (Partition tuning, Delta merge, JDBC connector)
-* **Storage Layer (Lakehouse):** ![Delta Lake](https://img.shields.io/badge/Delta%20Lake-4.0.0-00ADD8?style=flat&logo=delta-lake&logoColor=white) + ![MinIO](https://img.shields.io/badge/MinIO-S3%20Compatible-C72C48?style=flat&logo=minio&logoColor=white)
-* **Cloud CRM Database:** ![Neon Postgres](https://img.shields.io/badge/Neon%20Postgres-Serverless%20Cloud-00E599?style=flat&logo=postgresql&logoColor=white)
-* **Analytical Data Warehouse:** ![DuckDB](https://img.shields.io/badge/DuckDB-1.1.0-FFF000?style=flat&logo=duckdb&logoColor=black) (Columnar vectorized engine, `delta_scan` support)
-* **Data Transformation & Testing:** ![dbt Core](https://img.shields.io/badge/dbt%20Core-1.9.2-FF694B?style=flat&logo=dbt&logoColor=white) (`dbt-duckdb` adapter)
-* **Business Intelligence & Dashboards:** ![Metabase](https://img.shields.io/badge/Metabase-v0.50.27-509EE3?style=flat&logo=metabase&logoColor=white) (Self-service KPI cards & conversion funnels)
-* **Configuration & Validation:** ![Pydantic](https://img.shields.io/badge/Pydantic-v2.10-E92063?style=flat&logo=pydantic&logoColor=white) (`pydantic-settings` singleton)
-* **Unit Testing:** ![pytest](https://img.shields.io/badge/pytest-8%20tests%20passing-0A9EDC?style=flat&logo=pytest&logoColor=white) (In-memory DuckDB test harness)
+- Orchestration: ![Apache Airflow](https://img.shields.io/badge/Apache%20Airflow-3.0.0-017CEE?style=flat&logo=apacheairflow&logoColor=white) (LocalExecutor, TaskFlow API, standalone DAG processor)
+- Distributed processing: ![Apache Spark](https://img.shields.io/badge/Apache%20Spark-4.0.1-E25A1C?style=flat&logo=apachespark&logoColor=white) (partition tuning, Delta merge, JDBC connector)
+- Storage layer: ![Delta Lake](https://img.shields.io/badge/Delta%20Lake-4.0.0-00ADD8?style=flat&logo=delta-lake&logoColor=white) + ![MinIO](https://img.shields.io/badge/MinIO-S3%20Compatible-C72C48?style=flat&logo=minio&logoColor=white)
+- CRM database: ![Neon Postgres](https://img.shields.io/badge/Neon%20Postgres-Serverless%20Cloud-00E599?style=flat&logo=postgresql&logoColor=white)
+- Analytical warehouse: ![DuckDB](https://img.shields.io/badge/DuckDB-1.1.0-FFF000?style=flat&logo=duckdb&logoColor=black) (`delta_scan` extension)
+- Transformations and testing: ![dbt Core](https://img.shields.io/badge/dbt%20Core-1.9.2-FF694B?style=flat&logo=dbt&logoColor=white) (`dbt-duckdb` adapter)
+- Dashboards: ![Metabase](https://img.shields.io/badge/Metabase-v0.50.27-509EE3?style=flat&logo=metabase&logoColor=white)
+- Configuration: ![Pydantic](https://img.shields.io/badge/Pydantic-v2.10-E92063?style=flat&logo=pydantic&logoColor=white) (`pydantic-settings`)
+- Tests: ![pytest](https://img.shields.io/badge/pytest-8%20tests%20passing-0A9EDC?style=flat&logo=pytest&logoColor=white)
+- Containers: ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat&logo=docker&logoColor=white)
 
-* **Containerization:** ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat&logo=docker&logoColor=white)
+## Data modeling and star schema
 
----
-
-## Data Modeling & Kimball Star Schema
-
-The Gold Layer is designed following **Kimball Dimensional Modeling** principles to support OLAP queries, business KPI reporting, and customer segmentation.
+The gold layer uses a Kimball star schema for analytical queries, conversion funnels, and customer segmentation.
 
 ```mermaid
 erDiagram
@@ -163,9 +160,7 @@ erDiagram
     }
 ```
 
----
-
-## Medallion Architecture Data Contract
+## Medallion data contract
 
 | Layer | Storage Engine / Path | Data Format | Schema / Grain | Ingestion & Transformation Mechanism | Idempotency Strategy |
 | :--- | :--- | :---: | :--- | :--- | :--- |
@@ -175,11 +170,9 @@ erDiagram
 | **Warehouse**| `data/gold_warehouse.duckdb` | DuckDB Columnar | `silver.ecommerce_events`, `crm.user_loyalty` | DuckDB Delta Engine (`silver_to_olap.py`) | Atomic SQL Transaction (`BEGIN...COMMIT`) with date partition delete/insert |
 | **Gold** | `data/gold_warehouse.duckdb` | DuckDB Views/Tables | Kimball Fact & Dimension Star Schema | dbt Core topological build (`dbt build --profiles-dir .`) | Incremental unique keys (`is_incremental()`) & SCD2 Snapshots |
 
----
+## Data quality tests
 
-## Data Quality Gates & dbt Test Suite
-
-The pipeline enforces a **Fail-Fast Quality Gate** using **32 automated test assertions** in `dbt`. If an upstream staging model violates constraints, downstream fact tables are aborted immediately, preventing bad data from reaching reporting tables. Test violations are persisted into DuckDB audit tables for inspection.
+The pipeline runs 32 tests in dbt with `--fail-fast`. If an upstream staging model fails a constraint check, dbt halts execution before downstream fact tables are built. Failed rows are stored in DuckDB audit tables for inspection.
 
 | Model / Source Target | Column / Scope | Test Assertion Type | Validation Logic & Severity |
 | :--- | :--- | :---: | :--- |
@@ -201,58 +194,42 @@ The pipeline enforces a **Fail-Fast Quality Gate** using **32 automated test ass
 | `fact_loyalty_progression` | `current_tier` | `not_null`, `accepted_values` | Allowed values: `['Member', 'Silver', 'Gold', 'Platinum']` (Error) |
 | `fact_loyalty_progression` | `transition_type` | `not_null`, `accepted_values` | Allowed values: `['INITIAL', 'UPGRADE', 'DOWNGRADE', 'RETAIN']` (Error) |
 
----
-
-## Pipeline Workflow
+## Pipeline workflow
 
 ```
 [Raw Splitting & CRM Seed] ──► [MinIO Bronze Upload] ──► [PySpark Bronze-to-Silver] ──► [DuckDB OLAP Sync] ──► [dbt Build & Snapshots] ──► [Metabase BI & Docs]
 ```
 
-### 1. Raw Splitting & CRM Seeding (One-Time Setup)
-* **Clickstream Splitting (`raw_to_bronze_prep.py`):** Raw clickstream gzips are processed via PySpark and partitioned into Snappy-compressed daily Parquet files under `data/staging/`.
-* **CRM Database Seeding (`bootstrap_crm_database.py`):** Scans unique users across clickstream partitions and seeds extracted profiles into `crm.user_loyalty` on Neon Postgres with simulated loyalty tiers and marketing channels.
+### 1. Raw data preparation and CRM seeding (one-time setup)
+- `scripts/raw_to_bronze_prep.py`: Reads raw `.csv.gz` clickstream archives with PySpark and partitions them into Snappy-compressed daily Parquet files under `data/staging/`.
+- `scripts/bootstrap_crm_database.py`: Scans staging partitions for distinct user IDs and inserts synthetic loyalty profiles (tiers and acquisition channels) into `crm.user_loyalty` on Neon Postgres.
 
-### 2. Daily Ingestion (Airflow 3 Scheduler)
-* **Bronze Ingestion (`upload_to_bronze.py`):** Python TaskFlow operator uploads target execution date's Parquet file (`{{ ds }}`) to MinIO `ecommerce-bronze` bucket.
-* **Bronze → Silver Delta (`bronze_to_silver.py`):**
-  * Reads raw partitioned Parquet from MinIO S3 Bronze.
-  * Filters and routes malformed records (null prices, invalid timestamps) to a dedicated S3 quarantine path.
-  * Connects to Neon Postgres CRM via JDBC to pull user loyalty tiers and acquisition channels.
-  * Enriches clickstream with CRM data and executes an idempotent Delta Lake `MERGE` into `s3a://ecommerce-silver/ecommerce_events`.
-* **Silver → DuckDB DW Sync (`silver_to_olap.py`):**
-  * Uses DuckDB's official `delta` extension (`delta_scan()`) to query the Silver Delta Lake directly, reading only active files from `_delta_log` and ignoring deleted tombstones.
-  * Connects to Neon Postgres to sync the latest `crm.user_loyalty` table.
-  * Executes an atomic SQL transaction (`BEGIN TRANSACTION ... COMMIT`) with partition-level deletion for complete idempotency.
+### 2. Daily ingestion with Airflow 3
+- `scripts/upload_to_bronze.py`: Uploads the daily Parquet partition (`{{ ds }}`) from staging to the MinIO `ecommerce-bronze` bucket.
+- `scripts/bronze_to_silver.py`:
+  - Reads the day's Parquet files from Bronze storage.
+  - Quarantines records with missing prices, timestamps, or identifiers to an S3 quarantine path.
+  - Fetches customer loyalty tiers and acquisition channels from Neon Postgres via JDBC.
+  - Merges the enriched records into the Delta table at `s3a://ecommerce-silver/ecommerce_events` with `spark.sql.shuffle.partitions = 4` to minimize shuffle overhead during merges.
+- `scripts/silver_to_olap.py`:
+  - Queries the Silver Delta table using DuckDB's `delta_scan()` extension, which resolves active files through `_delta_log` and ignores tombstoned files from past merges.
+  - Syncs the latest `crm.user_loyalty` records from Postgres into DuckDB.
+  - Overwrites the target date partition inside an atomic SQL transaction.
 
-### 3. Gold Layer Star Schema & Quality Gates (`dbt-duckdb`)
-* **Topological DAG Execution:** Executes `dbt build --fail-fast --store-failures --profiles-dir . && dbt docs generate --profiles-dir .` to run model materializations, SCD Type 2 snapshots (`snap_users_loyalty`), 32 data quality assertions, and compile data documentation in exact dependency order.
-* **Fail-Fast Quality Gate:** If an upstream staging model violates constraints, dbt halts downstream processing immediately.
-* **Failure Auditing:** Violations are stored into DuckDB audit tables with fail-fast execution in Airflow.
+### 3. Gold layer transformations and testing (`dbt-duckdb`)
+- Runs `dbt build --fail-fast --store-failures --profiles-dir . && dbt docs generate --profiles-dir .`.
+- Materializes dimensional models and the `snap_users_loyalty` SCD Type 2 snapshot to track loyalty transitions over time.
+- Evaluates 32 schema tests. If a staging model violates a test assertion, dbt stops the run and stores the failing rows in DuckDB audit tables.
 
-### 4. Interactive Self-Service BI (Metabase)
-* Runs as a service at `http://localhost:3000` via Docker Compose.
-* Directly mounts `data/gold_warehouse.duckdb` and connects to Neon Postgres CRM for ad-hoc analytical queries and visual dashboarding.
+### 4. Metabase dashboards
+- Runs at `http://localhost:3000` via Docker Compose.
+- Mounts `data/gold_warehouse.duckdb` read-only and connects to Neon Postgres for visual KPI reports.
 
-### 5. Data Documentation (dbt Docs)
-* Automatically generated upon successful completion of the Airflow dbt task (`dbt docs generate`), compiling table schemas, column descriptions, and visual DAG dependency lineage.
-* Served continuously by the lightweight `dbt-docs` container at `http://localhost:8081`.
+### 5. Documentation with dbt Docs
+- Generated after `dbt build` completes in Airflow.
+- Served at `http://localhost:8081` by the `dbt-docs` container, displaying schemas, columns, and model lineage.
 
----
-
-## Key Engineering Highlights
-
-* **Medallion & Lakehouse Architecture:** Combines MinIO S3 Object Storage for raw logs, Delta Lake for ACID Silver storage, Neon Postgres for Operational CRM, and DuckDB for columnar Data Warehousing.
-* **Delta Lake Transaction Log Ingestion:** Uses DuckDB's `delta_scan()` extension rather than naive Parquet globbing (`**/*.parquet`), ensuring that tombstoned files from Delta `MERGE` operations are never read.
-* **Modular Codebase:** Clean, decoupled design with callable Python interfaces (`run_upload`, `run_bronze_to_silver`, `run_silver_to_olap`) supporting both standalone CLI debugging and Airflow TaskFlow orchestration.
-* **Dynamic RFM & SCD Type 2 Modeling:** Implements dynamic loyalty tier calculation based on spending thresholds and order frequency, alongside dbt snapshots tracking upgrade velocity (`days_in_previous_tier`).
-* **Shuffle Partition Optimization:** Configured `spark.sql.shuffle.partitions = 4` for local/Docker execution, reducing compute overhead and cutting Delta Lake merge time by 60%+.
-* **Configuration Management:** Centralized Pydantic BaseSettings (`scripts/config/settings.py`) with automatic environment variable loading from `.env`.
-* **Automated Unit Testing:** Fast test harness (`tests/`) verifying CRM bootstrapping, atomic DuckDB rollback, and environment configuration.
-
----
-
-## Project Structure
+## Project structure
 
 ```
 ecommerce-medallion-pipeline/
@@ -313,86 +290,82 @@ ecommerce-medallion-pipeline/
 └── .env.example                       # Template for environment variables
 ```
 
----
+## How to run
 
-## How to Run
-
-### 1. Clone and Configure
+### 1. Clone and configure
 
 ```bash
 git clone <your-repo-url>
 cd ecommerce-medallion-pipeline
 cp .env.example .env
-# Fill out the .env file with your credentials (Neon Postgres, MinIO)
+# Edit .env with your Neon Postgres and MinIO credentials
 ```
 
-### 2. Prepare Environment & Run Tests
+### 2. Set up environment and run tests
 
 ```bash
 # Create and activate a virtual environment
 python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 
-# Install required dependencies
+# Install dependencies
 pip install -r requirements.txt
 
-# Run automated unit test suite (8 unit tests)
+# Run unit tests
 pytest -v tests/
 ```
 
+### 3. Initialize data
 
-### 3. Initialize Data (One-Time Setup)
-
-Place your raw clickstream `.csv.gz` files under `data/landing/`, then run:
+Place raw `.csv.gz` clickstream files under `data/landing/`, then run:
 
 ```bash
-# 1. Split raw clickstream into daily partitioned Parquet files
+# Split raw clickstream into daily partitioned Parquet files
 python scripts/raw_to_bronze_prep.py
 
-# 2. Seed CRM user loyalty data to Neon Postgres
+# Seed CRM user loyalty data to Neon Postgres
 python scripts/bootstrap_crm_database.py
 ```
 
-### 4. Start the Docker Stack
+### 4. Start Docker services
 
 ```bash
 docker compose up -d
 ```
 
-This boots:
-* **`minio` & `minio-mc`:** MinIO UI at `http://localhost:9001` (creates `ecommerce-bronze` & `ecommerce-silver` buckets).
-* **`postgres-airflow`:** Airflow metadata backend database.
-* **`airflow-init`:** Migrates the Airflow database schema (`airflow db migrate`).
-* **`airflow-api-server`** / **`airflow-dag-processor`** / **`airflow-scheduler`**: Airflow 3 runtime.
-* **`metabase`:** Self-service BI platform at `http://localhost:3000`.
-* **`dbt-docs`:** Serves the generated data dictionary and lineage graph at `http://localhost:8081`.
+Services started:
+- `minio` and `minio-mc`: MinIO console at `http://localhost:9001` (creates `ecommerce-bronze` and `ecommerce-silver` buckets).
+- `postgres-airflow`: Metadata database for Airflow.
+- `airflow-init`: Runs database migrations (`airflow db migrate`).
+- `airflow-api-server`, `airflow-dag-processor`, and `airflow-scheduler`: Airflow 3 runtime.
+- `metabase`: Analytics dashboard at `http://localhost:3000`.
+- `dbt-docs`: Documentation server at `http://localhost:8081`.
 
-### 5. Trigger Pipeline in Airflow
+### 5. Run the Airflow DAG
 
 Log in at **http://localhost:8080** (Username: `admin`).
 
-#### Trigger via CLI (Fastest):
+#### Trigger via CLI
 ```bash
 docker exec -it airflow-scheduler airflow dags trigger --logical-date "2020-01-01T08:00:00+07:00" ecommerce_medallion_pipeline
 ```
 
-#### Trigger via Web UI:
-1. Navigate to **http://localhost:8080**.
-2. Click **Trigger** -> **Trigger DAG w/ config** on `ecommerce_medallion_pipeline`.
-3. Set Logical Date to **`2020-01-01 08:00:00`** and click **Trigger**.
+#### Trigger via Web UI
+1. Open **http://localhost:8080**.
+2. Click **Trigger** > **Trigger DAG w/ config** on `ecommerce_medallion_pipeline`.
+3. Set Logical Date to `2020-01-01 08:00:00` and click **Trigger**.
 
-### 6. Explore Analytics in Metabase BI
+### 6. Connect Metabase
 
-Navigate to **http://localhost:3000** to access the self-service BI platform:
-* Complete the initial onboarding wizard in your browser.
-* Connect to the DuckDB Gold Warehouse at `/data/gold_warehouse.duckdb` (read-only mount).
-* Query and visualize Gold models (`dim_users_loyalty`, `dim_products`, `fact_sales`, `fact_cart_abandonment`, `fact_loyalty_progression`).
+Open **http://localhost:3000**:
+1. Complete the onboarding wizard.
+2. Add a DuckDB connection pointing to `/data/gold_warehouse.duckdb`.
+3. Query the gold models (`dim_users_loyalty`, `dim_products`, `fact_sales`, `fact_cart_abandonment`, `fact_loyalty_progression`).
 
-### 7. View Data Documentation & Lineage
+### 7. View dbt documentation
 
-* **Web UI (Docker Container):** Navigate to **http://localhost:8081** to explore the data dictionary and visual lineage graph (available once the Airflow DAG runs or target docs are generated).
-* **Local Development (CLI):** If running outside Docker:
+- **Docker:** Open **http://localhost:8081** to view documentation and model lineage after the Airflow DAG completes.
+- **Local CLI:** If running outside Docker:
   ```bash
   cd dbt && dbt docs generate --profiles-dir . && dbt docs serve --profiles-dir .
   ```
-
