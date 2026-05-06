@@ -2,7 +2,7 @@ import unittest
 from unittest import mock
 import tempfile
 from pathlib import Path
-import duckdb
+import pandas as pd
 from scripts.bootstrap_crm_database import extract_unique_users_from_parquet
 
 class TestCRMBootstrap(unittest.TestCase):
@@ -18,12 +18,14 @@ class TestCRMBootstrap(unittest.TestCase):
         nested_dir = self.temp_path / "year=2026" / "month=01" / "day=01"
         nested_dir.mkdir(parents=True, exist_ok=True)
 
-        duckdb.query(f"COPY (SELECT unnest([101, 102, 103, NULL]) AS user_id) TO '{(nested_dir / 'part1.parquet').as_posix()}' (FORMAT PARQUET)")
+        df1 = pd.DataFrame({"user_id": [101, 102, 103, None]})
+        df1.to_parquet(nested_dir / "part1.parquet")
 
         nested_dir2 = self.temp_path / "year=2026" / "month=01" / "day=02"
         nested_dir2.mkdir(parents=True, exist_ok=True)
 
-        duckdb.query(f"COPY (SELECT unnest([103, 104, 105]) AS user_id) TO '{(nested_dir2 / 'part2.parquet').as_posix()}' (FORMAT PARQUET)")
+        df2 = pd.DataFrame({"user_id": [103, 104, 105]})
+        df2.to_parquet(nested_dir2 / "part2.parquet")
 
         with mock.patch("scripts.bootstrap_crm_database.settings.staging_dir", str(self.temp_path)):
             user_ids = extract_unique_users_from_parquet()
