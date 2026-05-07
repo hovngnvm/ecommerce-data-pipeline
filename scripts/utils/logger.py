@@ -5,10 +5,7 @@ from logging.handlers import RotatingFileHandler
 from scripts.config.settings import settings
 
 def get_logger(name: str = __name__, level: int = logging.INFO) -> logging.Logger:
-    """
-    Returns a standard Logger configured to write to both stdout
-    and a rotating log file in the logs directory.
-    """
+    """Return a logger that writes to stdout and a rotating file in logs."""
     logger = logging.getLogger(name)
     logger.setLevel(level)
 

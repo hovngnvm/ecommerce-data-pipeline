@@ -6,10 +6,7 @@ from scripts.config.settings import settings
 
 @contextmanager
 def get_db_connection() -> Iterator[psycopg2.extensions.connection]:
-    """
-    Context manager that yields a psycopg2 database connection
-    and ensures it is safely closed on block exit or exception.
-    """
+    """Open a PostgreSQL connection and close it when the block exits."""
     conn = psycopg2.connect(
         host=settings.neon_db_host,
         user=settings.neon_db_user,

@@ -1,1 +1,1 @@
-"""Shared utilities package for E-Commerce data pipeline."""
+"""Shared utilities for the e-commerce pipeline."""
