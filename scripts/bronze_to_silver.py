@@ -12,8 +12,8 @@ logger = get_logger(__name__)
 
 def run_bronze_to_silver(run_date: str) -> None:
     """
-    Cleans Bronze clickstream Parquet, quarantines invalid rows,
-    enriches with Neon Postgres CRM loyalty data, and upserts into Silver Delta Table.
+    Clean Bronze clickstream Parquet files, quarantine invalid rows,
+    join with CRM loyalty data from Neon Postgres, and upsert into the Silver Delta table.
     """
     if not run_date:
         raise ValueError("Missing run date argument YYYY-MM-DD")

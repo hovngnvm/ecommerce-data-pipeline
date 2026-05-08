@@ -10,8 +10,8 @@ logger = get_logger(__name__)
 
 def run_silver_to_olap(run_date: str | None = None, target_duckdb_path: str | None = None) -> int:
     """
-    Ingests cleaned Silver event data and CRM loyalty profiles into DuckDB OLAP Data Warehouse.
-    Supports both full-sync and daily partition incremental loading.
+    Load Silver event data and CRM loyalty profiles into DuckDB.
+    Runs a full reload by default, or updates only one date if run_date is given.
     """
     db_path = target_duckdb_path or settings.duckdb_path
     logger.info(f"Connecting to DuckDB Data Warehouse at: {db_path}")

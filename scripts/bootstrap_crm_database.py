@@ -27,7 +27,7 @@ DATE_RANGE_DAYS = (END_DATE - START_DATE).days
 
 
 def extract_unique_users_from_parquet() -> set[int]:
-    """Scans all staging parquet partitions and extracts distinct user IDs via DuckDB."""
+    """Read staging Parquet files with DuckDB and return unique user IDs."""
     staging_path = Path(settings.staging_dir)
     logger.info(f"Scanning staging clickstream directories ({staging_path}) for unique user_ids...")
 
@@ -51,7 +51,7 @@ def extract_unique_users_from_parquet() -> set[int]:
 
 
 def bootstrap_crm_table(batch_size: int = 10000) -> None:
-    """Streams and upserts user loyalty profiles into PostgreSQL."""
+    """Generate and upsert user loyalty profiles into PostgreSQL."""
     user_ids = sorted(extract_unique_users_from_parquet())
 
 
@@ -64,7 +64,7 @@ def bootstrap_crm_table(batch_size: int = 10000) -> None:
 
     with get_db_connection() as conn:
         with conn.cursor() as cur:
-            # 1. Create schema and target table if not exist
+            # Create the schema and table if they do not exist
             cur.execute("CREATE SCHEMA IF NOT EXISTS crm;")
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS crm.user_loyalty (
@@ -77,7 +77,7 @@ def bootstrap_crm_table(batch_size: int = 10000) -> None:
             """)
             conn.commit()
 
-            # 2. Upsert batches into target table safely
+            # Upsert user records in batches
             upsert_sql = """
                 INSERT INTO crm.user_loyalty (user_id, loyalty_tier, signup_date, acquisition_channel)
                 VALUES (%s, %s, %s, %s)
