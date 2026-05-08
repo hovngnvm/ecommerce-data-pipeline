@@ -13,8 +13,8 @@ logger = get_logger(__name__)
 
 def run_raw_prep(input_dir: str | None = None, output_dir: str | None = None) -> None:
     """
-    Reads raw compressed CSV clickstream files, partitions them by year/month/day,
-    and writes optimized partitioned Parquet files to the staging directory.
+    Read raw compressed CSV clickstream files and write them as
+    year/month/day partitioned Parquet files in the staging directory.
     """
     src_dir = Path(input_dir or settings.landing_dir)
     out_dir = output_dir or settings.staging_dir

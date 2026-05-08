@@ -8,10 +8,7 @@ if TYPE_CHECKING:
 SPARK_PACKAGES = "org.apache.hadoop:hadoop-aws:3.4.1,io.delta:delta-spark_2.13:4.0.0,org.postgresql:postgresql:42.6.0"
 
 def get_spark_session(app_name: str, memory_limit: str = "1536M") -> SparkSession:
-    """
-    Initializes and returns a configured local Spark Session with S3/MinIO & Delta Lake settings.
-    Tuned for local/Docker execution with optimized shuffle partitions.
-    """
+    """Create a local SparkSession configured for MinIO S3 and Delta Lake."""
     from pyspark.sql import SparkSession
 
 

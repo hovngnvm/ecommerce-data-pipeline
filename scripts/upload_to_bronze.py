@@ -10,10 +10,7 @@ from scripts.utils.logger import get_logger
 logger = get_logger(__name__)
 
 def run_upload(run_date: str) -> None:
-    """
-    Uploads daily partitioned Parquet files from local staging directory
-    to the Bronze S3/MinIO bucket.
-    """
+    """Upload daily Parquet files from local staging to the Bronze MinIO bucket."""
 
 
     if not run_date:
