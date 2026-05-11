@@ -1,2 +1,2 @@
-"""Automated test suite package for E-Commerce data pipeline."""
+"""Tests for the e-commerce data pipeline."""
 

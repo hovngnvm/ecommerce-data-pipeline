@@ -17,7 +17,7 @@ FROM {{ ref('stg_events') }}
 WHERE event_type = 'purchase'
 
 {% if is_incremental() %}
--- Only process data within a 2-day lookback window of the latest processed date to handle late arrivals/reruns
+-- Reprocess the last 2 days to catch late events and reruns
 AND event_time >= (SELECT MAX(event_time) - INTERVAL '2 days' FROM {{ this }})
 {% endif %}
 

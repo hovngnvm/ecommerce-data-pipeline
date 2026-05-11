@@ -17,7 +17,7 @@ WITH user_events AS (
 
 SELECT
     u.user_id,
-    -- Dynamic Tier Engine based on aggregated spend and order volume
+    -- Assign loyalty tier from total spend and order count
     CASE
         WHEN u.total_spend_usd >= 2000.0 OR u.total_orders >= 10 THEN 'Platinum'
         WHEN u.total_spend_usd >= 800.0  OR u.total_orders >= 5  THEN 'Gold'
