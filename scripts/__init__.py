@@ -1,1 +1,1 @@
-"""E-Commerce data pipeline execution scripts package."""
+"""E-commerce data pipeline scripts."""

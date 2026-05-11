@@ -33,7 +33,7 @@ with DAG(
 
     @task(task_id='ingest_to_bronze')
     def ingest_to_bronze_task(ds: str | None = None) -> None:
-        """Python TaskFlow operator for uploading staging parquet to Bronze MinIO lake"""
+        """Upload staging Parquet files to the Bronze MinIO bucket."""
         run_upload(ds)
 
     bronze_to_silver_task = BashOperator(
@@ -44,7 +44,7 @@ with DAG(
 
     @task(task_id='silver_to_olap')
     def silver_to_olap_task(ds: str | None = None) -> None:
-        """Python TaskFlow operator for DuckDB OLAP ingestion"""
+        """Load Silver event data and CRM profiles into DuckDB."""
         run_silver_to_olap(ds)
 
     dbt_build_task = BashOperator(
@@ -52,7 +52,7 @@ with DAG(
         bash_command=f'cd {DBT_DIR} && dbt build --fail-fast --store-failures --profiles-dir . && dbt docs generate --profiles-dir .'
     )
 
-    # TaskFlow API Dependencies with Quality Gate
+    # Run tasks in order, ending with the dbt quality check
     t_bronze = ingest_to_bronze_task()
     t_olap = silver_to_olap_task()
 

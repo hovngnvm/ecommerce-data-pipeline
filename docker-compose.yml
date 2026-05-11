@@ -17,7 +17,7 @@ x-airflow-common:
     AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:-a-very-secure-jwt-secret-key-that-must-be-statically-defined-across-all-containers}
     AIRFLOW__SECRETS__SECRET_KEY: ${AIRFLOW_SECRET_KEY:-a-very-secure-secret-key-for-flask}
   volumes:
-    # Mount entire project to Airflow working directory
+    # Mount project folders into the Airflow container
     - ./dags:/opt/airflow/dags
     - ./scripts:/opt/airflow/scripts
     - ./dbt:/opt/airflow/dbt
