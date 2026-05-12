@@ -7,7 +7,7 @@ from scripts.utils.spark import SPARK_PACKAGES
 
 class TestUtils(unittest.TestCase):
     def test_config_variables(self):
-        """Test essential configuration constants and centralized paths are loaded"""
+        """Check that default settings and paths load as expected."""
         self.assertIsNotNone(settings.neon_db_host)
         self.assertEqual(str(settings.neon_db_port), "5432")
         self.assertTrue(len(settings.neon_db_name) > 0)
@@ -17,7 +17,7 @@ class TestUtils(unittest.TestCase):
         self.assertTrue(settings.quarantine_path.startswith("s3a://"))
 
     def test_settings_singleton_identity(self):
-        """Test Settings class, instance identity, and get_settings() contract"""
+        """Check that get_settings() returns the shared Settings instance."""
         s1 = get_settings()
         s2 = settings
         self.assertIsInstance(s1, Settings)
@@ -26,13 +26,13 @@ class TestUtils(unittest.TestCase):
         self.assertTrue(len(s1.neon_db_name) > 0)
 
     def test_spark_packages_defined(self):
-        """Test Spark package dependencies string is valid"""
+        """Check that SPARK_PACKAGES includes the required jars."""
         self.assertIn("hadoop-aws", SPARK_PACKAGES)
         self.assertIn("delta-spark", SPARK_PACKAGES)
         self.assertIn("postgresql", SPARK_PACKAGES)
 
     def test_logger_initialization(self):
-        """Test standard logger creation with __name__ and custom name"""
+        """Check that get_logger() sets the requested logger name."""
         logger = get_logger(__name__)
         self.assertIsNotNone(logger)
         self.assertEqual(logger.name, __name__)

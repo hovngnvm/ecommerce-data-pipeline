@@ -13,12 +13,12 @@ class TestSilverToOlap(unittest.TestCase):
     @mock.patch("scripts.silver_to_olap.pd.read_sql")
     @mock.patch("scripts.silver_to_olap.get_db_connection")
     def test_failure_atomicity_preserves_tables(self, mock_get_db, mock_read_sql):
-        """Atomicity Test: Ensures failed sync rolls back and preserves pre-existing DuckDB tables"""
+        """Roll back the transaction on failure so existing DuckDB tables stay intact."""
         tmp_db_path = str(Path(tempfile.gettempdir()) / f"test_atomic_{uuid.uuid4().hex}.duckdb")
 
         con = duckdb.connect(tmp_db_path)
         try:
-            # Seed sentinel pre-existing records in both crm and silver schemas
+            # Insert sample rows into both schemas before running the sync
             con.execute("CREATE SCHEMA IF NOT EXISTS crm;")
             con.execute("CREATE TABLE crm.user_loyalty (user_id INTEGER PRIMARY KEY, loyalty_tier VARCHAR, signup_date DATE, acquisition_channel VARCHAR);")
             con.execute("INSERT INTO crm.user_loyalty VALUES (8888, 'Platinum', '2025-01-01', 'Direct');")
@@ -28,11 +28,11 @@ class TestSilverToOlap(unittest.TestCase):
             con.execute("INSERT INTO silver.ecommerce_events VALUES (9999, 'cart', '2026-01-01 10:00:00');")
             con.close()
 
-            # Trigger run_silver_to_olap which will fail at delta_scan step
+            # Run the sync, which fails when reading the Delta table
             with self.assertRaises(Exception):
                 run_silver_to_olap(target_duckdb_path=tmp_db_path)
 
-            # Re-verify that sentinel data in BOTH tables was preserved and not truncated
+            # Check that the original rows in both tables are still there
             con = duckdb.connect(tmp_db_path)
             silver_rows = con.execute("SELECT user_id, event_type FROM silver.ecommerce_events;").fetchall()
             self.assertEqual(len(silver_rows), 1)

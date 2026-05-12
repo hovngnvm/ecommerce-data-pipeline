@@ -14,7 +14,7 @@ class TestCRMBootstrap(unittest.TestCase):
         self.temp_dir.cleanup()
 
     def test_extract_unique_users_recursive(self):
-        """Test recursive discovery of nested partitions: year=2026/month=01/day=01"""
+        """Find user IDs across nested year/month/day Parquet folders."""
         nested_dir = self.temp_path / "year=2026" / "month=01" / "day=01"
         nested_dir.mkdir(parents=True, exist_ok=True)
 
@@ -32,13 +32,13 @@ class TestCRMBootstrap(unittest.TestCase):
             self.assertEqual(user_ids, {101, 102, 103, 104, 105})
 
     def test_extract_unique_users_empty_dir_raises(self):
-        """Test fail-fast FileNotFoundError when no parquet files exist"""
+        """Raise FileNotFoundError when the staging directory has no Parquet files."""
         with mock.patch("scripts.bootstrap_crm_database.settings.staging_dir", str(self.temp_path)):
             with self.assertRaises(FileNotFoundError):
                 extract_unique_users_from_parquet()
 
     def test_extract_unique_users_corrupt_file_raises(self):
-        """Test fail-fast RuntimeError when a parquet file is corrupt"""
+        """Raise RuntimeError when a Parquet file cannot be read."""
         bad_file = self.temp_path / "corrupt.parquet"
         bad_file.write_text("not a valid parquet file content")
 

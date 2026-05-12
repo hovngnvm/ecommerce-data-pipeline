@@ -4,7 +4,34 @@
 
 An end-to-end data pipeline built on the medallion architecture. It ingests clickstream events, processes them across Bronze, Silver, and Gold layers with Apache Spark and Delta Lake on MinIO, enriches events with customer data from Neon Postgres, loads them into DuckDB, runs daily schedules with Apache Airflow 3, builds a Kimball star schema with dbt Core, and displays dashboards in Metabase.
 
-The pipeline ingests raw clickstream logs (views, cart additions, purchases) and joins them with CRM data to track sales, cart abandonment funnels, and customer loyalty tier changes over time.
+The pipeline ingests raw clickstream logs for views, cart additions, and purchases, then joins them with CRM data to track sales, cart abandonment funnels, and customer loyalty tier changes over time.
+
+## Visual demonstration and results
+
+The pipeline delivers analytical metrics across sales funnels, customer loyalty transitions, and marketing channels, queryable directly through DuckDB and visual dashboards in Metabase.
+
+![E-commerce analytics and loyalty intelligence dashboard](docs/images/analytics_dashboard_overview.png)
+
+### End-to-end event trace
+
+```
+Raw Clickstream (data/landing/)
+  │
+  ▼  PySpark partition splitter
+Snappy Parquet Staging (year=2020/month=01/day=01)
+  │
+  ▼  MinIO S3 upload & Spark Delta MERGE
+Silver Lakehouse (s3a://ecommerce-silver/ecommerce_events)
+  │
+  ▼  DuckDB delta_scan() extension + Neon Postgres CRM sync
+DuckDB OLAP Warehouse (data/gold_warehouse.duckdb)
+  │
+  ▼  dbt Core topological build (32 tests + SCD2 snapshots)
+Gold Star Schema (fact_sales, fact_cart_abandonment, dim_users_loyalty)
+  │
+  ▼  Metabase BI (:3000)
+Conversion Funnel, RFM Loyalty Progression, and AOV Analytics
+```
 
 ## Architecture and tech stack
 
@@ -45,7 +72,7 @@ flowchart TD
     spark_job -->|Route Invalid Rows| quarantine
     spark_job -->|ACID Delta MERGE| silver_s3
 
-    silver_s3 -->|delta_scan() Extension| duckdb
+    silver_s3 -->|delta_scan extension| duckdb
     crm_db -.->|psycopg2 Sync| duckdb
 
     dbt -->|Transform & Snapshot| duckdb
@@ -53,15 +80,15 @@ flowchart TD
     dbt -.->|Document Lineage| dbt_docs
 
     %% Style Classes
-    classDef source fill:#E5E7EB,stroke:#9CA3AF,color:#1F2937,stroke-width:2px;
-    classDef crm fill:#D1FAE5,stroke:#34D399,color:#065F46,stroke-width:2px;
-    classDef bronze fill:#FEF3C7,stroke:#FBBF24,color:#78350F,stroke-width:2px;
-    classDef spark fill:#FFEDD5,stroke:#FB923C,color:#7C2D12,stroke-width:2px;
-    classDef quarantine fill:#FEE2E2,stroke:#EF4444,color:#991B1B,stroke-width:2px;
-    classDef silver fill:#E0F2FE,stroke:#38BDF8,color:#0369A1,stroke-width:2px;
-    classDef duckdb fill:#FFFBEB,stroke:#F59E0B,color:#92400E,stroke-width:2px;
-    classDef gold fill:#FEE2E2,stroke:#F87171,color:#7F1D1D,stroke-width:2px;
-    classDef viz fill:#F3E8FF,stroke:#C084FC,color:#581C87,stroke-width:2px;
+    classDef source fill:#E5E7EB,stroke:#9CA3AF,color:#1F2937,stroke-width:2px
+    classDef crm fill:#D1FAE5,stroke:#34D399,color:#065F46,stroke-width:2px
+    classDef bronze fill:#FEF3C7,stroke:#FBBF24,color:#78350F,stroke-width:2px
+    classDef spark fill:#FFEDD5,stroke:#FB923C,color:#7C2D12,stroke-width:2px
+    classDef quarantine fill:#FEE2E2,stroke:#EF4444,color:#991B1B,stroke-width:2px
+    classDef silver fill:#E0F2FE,stroke:#38BDF8,color:#0369A1,stroke-width:2px
+    classDef duckdb fill:#FFFBEB,stroke:#F59E0B,color:#92400E,stroke-width:2px
+    classDef gold fill:#FEE2E2,stroke:#F87171,color:#7F1D1D,stroke-width:2px
+    classDef viz fill:#F3E8FF,stroke:#C084FC,color:#581C87,stroke-width:2px
 ```
 
 - Orchestration: ![Apache Airflow](https://img.shields.io/badge/Apache%20Airflow-3.0.0-017CEE?style=flat&logo=apacheairflow&logoColor=white) (LocalExecutor, TaskFlow API, standalone DAG processor)
@@ -162,42 +189,42 @@ erDiagram
 
 ## Medallion data contract
 
-| Layer | Storage Engine / Path | Data Format | Schema / Grain | Ingestion & Transformation Mechanism | Idempotency Strategy |
+| Layer | Storage engine and path | Data format | Schema and grain | Ingestion and transformation mechanism | Idempotency strategy |
 | :--- | :--- | :---: | :--- | :--- | :--- |
-| **Landing** | `data/landing/` | `.csv.gz` | Raw clickstream events stream | PySpark partition splitter (`raw_to_bronze_prep.py`) | Partitioned write by `year/month/day` |
-| **Bronze** | MinIO `s3a://ecommerce-bronze/` | Snappy Parquet | Daily partitioned clickstream logs | S3 Boto3 uploader (`upload_to_bronze.py`) | Overwrite partition per execution date |
-| **Silver** | MinIO `s3a://ecommerce-silver/` | Delta Lake | Cleaned, deduplicated, enriched with CRM | PySpark Delta MERGE + Quarantine routing (`bronze_to_silver.py`) | Delta ACID MERGE on composite key (`session + time + product + type`) |
-| **Warehouse**| `data/gold_warehouse.duckdb` | DuckDB Columnar | `silver.ecommerce_events`, `crm.user_loyalty` | DuckDB Delta Engine (`silver_to_olap.py`) | Atomic SQL Transaction (`BEGIN...COMMIT`) with date partition delete/insert |
-| **Gold** | `data/gold_warehouse.duckdb` | DuckDB Views/Tables | Kimball Fact & Dimension Star Schema | dbt Core topological build (`dbt build --profiles-dir .`) | Incremental unique keys (`is_incremental()`) & SCD2 Snapshots |
+| Landing | `data/landing/` | `.csv.gz` | Raw clickstream events stream | PySpark partition splitter (`raw_to_bronze_prep.py`) | Partitioned write by `year/month/day` |
+| Bronze | MinIO `s3a://ecommerce-bronze/` | Snappy Parquet | Daily partitioned clickstream logs | S3 Boto3 uploader (`upload_to_bronze.py`) | Overwrite partition per execution date |
+| Silver | MinIO `s3a://ecommerce-silver/` | Delta Lake | Cleaned, deduplicated, enriched with CRM | PySpark Delta MERGE + Quarantine routing (`bronze_to_silver.py`) | Delta ACID MERGE on composite key (`session + time + product + type`) |
+| Warehouse | `data/gold_warehouse.duckdb` | DuckDB Columnar | `silver.ecommerce_events`, `crm.user_loyalty` | DuckDB Delta Engine (`silver_to_olap.py`) | Atomic SQL Transaction (`BEGIN...COMMIT`) with date partition delete/insert |
+| Gold | `data/gold_warehouse.duckdb` | DuckDB Views/Tables | Kimball Fact & Dimension Star Schema | dbt Core topological build (`dbt build --profiles-dir .`) | Incremental unique keys (`is_incremental()`) & SCD2 Snapshots |
 
 ## Data quality tests
 
-The pipeline runs 32 tests in dbt with `--fail-fast`. If an upstream staging model fails a constraint check, dbt halts execution before downstream fact tables are built. Failed rows are stored in DuckDB audit tables for inspection.
+The pipeline runs 32 tests in dbt with `--fail-fast`. All assertions run with error severity: if an upstream staging model fails a constraint check, dbt halts execution before downstream fact tables are built. Failed rows are stored in DuckDB audit tables for inspection.
 
-| Model / Source Target | Column / Scope | Test Assertion Type | Validation Logic & Severity |
+| Model and source target | Column and scope | Test assertion type | Validation logic |
 | :--- | :--- | :---: | :--- |
-| `silver.ecommerce_events` | `event_time`, `event_type`, `user_id`, `product_id`, `price` | `not_null` (x5) | Enforces non-null critical event attributes at Silver layer (Error) |
-| `crm.user_loyalty` | `user_id` | `not_null`, `unique` | Validates single-row CRM user profile constraint (Error) |
-| `crm.user_loyalty` | `loyalty_tier` | `not_null`, `accepted_values` | Allowed values: `['Member', 'Silver', 'Gold', 'Platinum']` (Error) |
-| `dim_users_loyalty` | `user_id` | `not_null`, `unique` | Validates customer dimension primary key uniqueness (Error) |
-| `dim_users_loyalty` | `loyalty_tier` | `not_null`, `accepted_values` | Validates computed dynamic RFM loyalty tier validity (Error) |
-| `dim_users_loyalty` | `total_spend_usd`, `total_orders` | `not_null` (x2) | Validates non-null spending and order metrics (Error) |
-| `dim_products` | `product_id` | `not_null`, `unique` | Ensures product catalog deduplication (Error) |
-| `fact_sales` | `sale_id` | `not_null`, `unique` | Purchase fact record uniqueness (Error) |
-| `fact_sales` | `user_id` | `relationships` | Referential integrity foreign key check against `dim_users_loyalty` (Error) |
-| `fact_sales` | `product_id` | `relationships` | Referential integrity foreign key check against `dim_products` (Error) |
-| `fact_cart_abandonment` | `abandonment_id` | `not_null`, `unique` | Abandonment transaction surrogate key uniqueness (Error) |
-| `fact_cart_abandonment` | `user_id` | `relationships` | Referential integrity check against `dim_users_loyalty` (Error) |
-| `fact_cart_abandonment` | `product_id` | `relationships` | Referential integrity check against `dim_products` (Error) |
-| `fact_loyalty_progression` | `progression_id` | `not_null`, `unique` | Surrogate key uniqueness for loyalty progression event (Error) |
-| `fact_loyalty_progression` | `user_id` | `relationships` | Referential integrity check against `dim_users_loyalty` (Error) |
-| `fact_loyalty_progression` | `current_tier` | `not_null`, `accepted_values` | Allowed values: `['Member', 'Silver', 'Gold', 'Platinum']` (Error) |
-| `fact_loyalty_progression` | `transition_type` | `not_null`, `accepted_values` | Allowed values: `['INITIAL', 'UPGRADE', 'DOWNGRADE', 'RETAIN']` (Error) |
+| `silver.ecommerce_events` | `event_time`, `event_type`, `user_id`, `product_id`, `price` | `not_null` (5 columns) | Enforces non-null critical event attributes at Silver layer |
+| `crm.user_loyalty` | `user_id` | `not_null`, `unique` | Validates single-row CRM user profile constraint |
+| `crm.user_loyalty` | `loyalty_tier` | `not_null`, `accepted_values` | Allowed values: `['Member', 'Silver', 'Gold', 'Platinum']` |
+| `dim_users_loyalty` | `user_id` | `not_null`, `unique` | Validates customer dimension primary key uniqueness |
+| `dim_users_loyalty` | `loyalty_tier` | `not_null`, `accepted_values` | Validates computed dynamic RFM loyalty tier validity |
+| `dim_users_loyalty` | `total_spend_usd`, `total_orders` | `not_null` (2 columns) | Validates non-null spending and order metrics |
+| `dim_products` | `product_id` | `not_null`, `unique` | Ensures product catalog deduplication |
+| `fact_sales` | `sale_id` | `not_null`, `unique` | Purchase fact record uniqueness |
+| `fact_sales` | `user_id` | `relationships` | Referential integrity foreign key check against `dim_users_loyalty` |
+| `fact_sales` | `product_id` | `relationships` | Referential integrity foreign key check against `dim_products` |
+| `fact_cart_abandonment` | `abandonment_id` | `not_null`, `unique` | Abandonment transaction surrogate key uniqueness |
+| `fact_cart_abandonment` | `user_id` | `relationships` | Referential integrity check against `dim_users_loyalty` |
+| `fact_cart_abandonment` | `product_id` | `relationships` | Referential integrity check against `dim_products` |
+| `fact_loyalty_progression` | `progression_id` | `not_null`, `unique` | Surrogate key uniqueness for loyalty progression event |
+| `fact_loyalty_progression` | `user_id` | `relationships` | Referential integrity check against `dim_users_loyalty` |
+| `fact_loyalty_progression` | `current_tier` | `not_null`, `accepted_values` | Allowed values: `['Member', 'Silver', 'Gold', 'Platinum']` |
+| `fact_loyalty_progression` | `transition_type` | `not_null`, `accepted_values` | Allowed values: `['INITIAL', 'UPGRADE', 'DOWNGRADE', 'RETAIN']` |
 
 ## Pipeline workflow
 
 ```
-[Raw Splitting & CRM Seed] ──► [MinIO Bronze Upload] ──► [PySpark Bronze-to-Silver] ──► [DuckDB OLAP Sync] ──► [dbt Build & Snapshots] ──► [Metabase BI & Docs]
+[Raw splitting and CRM seed] -> [MinIO Bronze upload] -> [PySpark Bronze-to-Silver] -> [DuckDB OLAP sync] -> [dbt build and snapshots] -> [Metabase BI and docs]
 ```
 
 ### 1. Raw data preparation and CRM seeding (one-time setup)
@@ -225,7 +252,7 @@ The pipeline runs 32 tests in dbt with `--fail-fast`. If an upstream staging mod
 - Runs at `http://localhost:3000` via Docker Compose.
 - Mounts `data/gold_warehouse.duckdb` read-only and connects to Neon Postgres for visual KPI reports.
 
-### 5. Documentation with dbt Docs
+### 5. Documentation with dbt docs
 - Generated after `dbt build` completes in Airflow.
 - Served at `http://localhost:8081` by the `dbt-docs` container, displaying schemas, columns, and model lineage.
 
@@ -333,7 +360,7 @@ python scripts/bootstrap_crm_database.py
 docker compose up -d
 ```
 
-Services started:
+Docker Compose starts these services:
 - `minio` and `minio-mc`: MinIO console at `http://localhost:9001` (creates `ecommerce-bronze` and `ecommerce-silver` buckets).
 - `postgres-airflow`: Metadata database for Airflow.
 - `airflow-init`: Runs database migrations (`airflow db migrate`).
@@ -343,29 +370,30 @@ Services started:
 
 ### 5. Run the Airflow DAG
 
-Log in at **http://localhost:8080** (Username: `admin`).
+Log in at http://localhost:8080 with username `admin`.
 
 #### Trigger via CLI
 ```bash
 docker exec -it airflow-scheduler airflow dags trigger --logical-date "2020-01-01T08:00:00+07:00" ecommerce_medallion_pipeline
 ```
 
-#### Trigger via Web UI
-1. Open **http://localhost:8080**.
-2. Click **Trigger** > **Trigger DAG w/ config** on `ecommerce_medallion_pipeline`.
-3. Set Logical Date to `2020-01-01 08:00:00` and click **Trigger**.
+#### Trigger via web UI
+1. Open http://localhost:8080.
+2. Select Trigger > Trigger DAG w/ config on `ecommerce_medallion_pipeline`.
+3. Set Logical Date to `2020-01-01 08:00:00` and click Trigger.
 
 ### 6. Connect Metabase
 
-Open **http://localhost:3000**:
+Open http://localhost:3000 to configure Metabase:
 1. Complete the onboarding wizard.
 2. Add a DuckDB connection pointing to `/data/gold_warehouse.duckdb`.
-3. Query the gold models (`dim_users_loyalty`, `dim_products`, `fact_sales`, `fact_cart_abandonment`, `fact_loyalty_progression`).
+3. Query the gold models: `dim_users_loyalty`, `dim_products`, `fact_sales`, `fact_cart_abandonment`, and `fact_loyalty_progression`.
 
 ### 7. View dbt documentation
 
-- **Docker:** Open **http://localhost:8081** to view documentation and model lineage after the Airflow DAG completes.
-- **Local CLI:** If running outside Docker:
-  ```bash
-  cd dbt && dbt docs generate --profiles-dir . && dbt docs serve --profiles-dir .
-  ```
+For Docker, open http://localhost:8081 to view documentation and model lineage after the Airflow DAG completes.
+
+For a local CLI outside Docker:
+```bash
+cd dbt && dbt docs generate --profiles-dir . && dbt docs serve --profiles-dir .
+```
